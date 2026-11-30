@@ -425,3 +425,50 @@
   min-width: 96px;
   border-color: color-mix(in srgb, var(--red) 60%, transparent);
 }
+
+/* Contact Copy Email & Telemetry Status */
+.copy-email-btn {
+  height: 42px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--secondary);
+  font: 9px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+
+.copy-email-btn:hover,
+.copy-email-btn.is-copied {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.contact-status {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  font: 9px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.contact-status.is-success {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.contact-status.is-error {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.contact-form .btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

@@ -17,7 +17,9 @@ import {
   Server,
   Database,
   Terminal,
-  ChevronRight
+  ChevronRight,
+  Copy,
+  Check
 } from 'lucide-react';
 import './App.css';
 import './Enhancements.css';
@@ -409,8 +411,12 @@ const ProjectCard = ({ project, index }) => {
 export default function App() {
   const [darkTheme, setDarkTheme] = useState(true);
   const [climberActive, setClimberActive] = useState(false);
+  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formStatus, setFormStatus] = useState({ state: 'idle', note: '' });
+  const [emailCopied, setEmailCopied] = useState(false);
   const toggleButtonRef = useRef(null);
   const themeTransitioningRef = useRef(false);
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkTheme ? 'dark' : 'light');
@@ -478,6 +484,70 @@ export default function App() {
       themeTransitioningRef.current = false;
     };
     transition.finished.then(cleanup, cleanup);
+  };
+
+  const handleCopyEmail = async () => {
+    const email = 'harishpalani2023@gmail.com';
+    try {
+      await navigator.clipboard.writeText(email);
+      setEmailCopied(true);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setEmailCopied(false), 2200);
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const message = formData.message.trim();
+
+    if (!name || !email || !message) {
+      setFormStatus({ state: 'error', note: 'ERR // PLEASE FILL IN ALL FIELDS' });
+      return;
+    }
+
+    const accessKey = import.meta.env.VITE_WEB3FORMS_KEY;
+    if (!accessKey) {
+      const subject = encodeURIComponent(`Portfolio Inquiry from ${name}`);
+      const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
+      window.location.href = `mailto:harishpalani2023@gmail.com?subject=${subject}&body=${body}`;
+      setFormStatus({
+        state: 'success',
+        note: 'MAIL_CLIENT // DRAFT OPENED FOR HARISHPALANI2023@GMAIL.COM',
+      });
+      setFormData({ name: '', email: '', message: '' });
+      return;
+    }
+
+    setFormStatus({ state: 'submitting', note: '' });
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: accessKey,
+          subject: `Portfolio Inquiry from ${name}`,
+          from_name: name,
+          name,
+          email,
+          message,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Submission failed');
+      }
+      setFormStatus({ state: 'success', note: '200 OK // MESSAGE TRANSMITTED' });
+      setFormData({ name: '', email: '', message: '' });
+    } catch {
+      setFormStatus({
+        state: 'error',
+        note: 'ERR // TRANSMISSION FAILED — TRY DIRECT EMAIL',
+      });
+    }
   };
 
   return (
@@ -651,39 +721,91 @@ export default function App() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
             >
-              <span className="section-label">05. Connection</span>
-              <h1 className="contact-info-title">Let’s build something <span className="gradient-text">extraordinary</span>.</h1>
+              <span className="section-label">04. Connection</span>
+              <h2 className="contact-info-title">Let’s build something <span className="gradient-text">extraordinary</span>.</h2>
               <p className="about-text">
                 Open to backend developer roles and AI-driven product opportunities. Let’s build scalable and intelligent systems together.
               </p>
               <div className="social-links">
-                <a href="https://github.com/Harish-Gen/" className="social-link" target="_blank" rel="noopener noreferrer"><Github size={20} /></a>
-                <a href="https://www.linkedin.com/in/im-harishkumar/" className="social-link" target="_blank" rel="noopener noreferrer"><Linkedin size={20} /></a>
-                <a href="mailto:harishpalani2023@gmail.com" className="social-link"><Mail size={20} /></a>
+                <a href="https://github.com/Harish-Gen/" className="social-link" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github size={20} /></a>
+                <a href="https://www.linkedin.com/in/im-harishkumar/" className="social-link" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={20} /></a>
+                <a href="mailto:harishpalani2023@gmail.com" className="social-link" aria-label="Send email"><Mail size={20} /></a>
+                <button
+                  type="button"
+                  className={`copy-email-btn ${emailCopied ? 'is-copied' : ''}`}
+                  onClick={handleCopyEmail}
+                  aria-label="Copy email address"
+                >
+                  {emailCopied ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{emailCopied ? 'COPIED' : 'COPY EMAIL'}</span>
+                </button>
               </div>
             </motion.div>
 
             <motion.form 
               className="contact-form glass"
+              onSubmit={handleContactSubmit}
+              noValidate
               initial={{ opacity: 0, x: 40 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="form-group">
-                <label className="form-label">Full Name</label>
-                <input type="text" className="form-input" placeholder="Your name" />
+                <label className="form-label" htmlFor="contact-name">Full Name</label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  className="form-input"
+                  placeholder="Your name"
+                  value={formData.name}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                />
               </div>
               <div className="form-group">
-                <label className="form-label">Email Address</label>
-                <input type="email" className="form-input" placeholder="email@example.com" />
+                <label className="form-label" htmlFor="contact-email">Email Address</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  className="form-input"
+                  placeholder="email@example.com"
+                  value={formData.email}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
+                  required
+                />
               </div>
               <div className="form-group">
-                <label className="form-label">Message</label>
-                <textarea className="form-input" placeholder="How can I help you?" style={{ minHeight: '120px' }}></textarea>
+                <label className="form-label" htmlFor="contact-message">Message</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  className="form-input"
+                  placeholder="How can I help you?"
+                  style={{ minHeight: '120px' }}
+                  value={formData.message}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
+                  required
+                />
               </div>
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                Send Message <ArrowRight size={18} />
+              {formStatus.note && (
+                <div
+                  className={`contact-status is-${formStatus.state}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {formStatus.note}
+                </div>
+              )}
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={formStatus.state === 'submitting'}
+                style={{ width: '100%', justifyContent: 'center' }}
+              >
+                {formStatus.state === 'submitting' ? 'Transmitting...' : 'Send Message'} <ArrowRight size={18} />
               </button>
             </motion.form>
           </div>
