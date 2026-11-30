@@ -11,7 +11,6 @@ const MAX_FALL_SPEED = 780;
 const WALL_SLIDE_SPEED = 52;
 const MAX_SAFE_GAP = 125;
 const PB_STORAGE_KEY = 'harish_climber_pb';
-const PARTICLE_COUNT = 18;
 
 const PLATFORM_SELECTORS = [
   '.contact-form',
@@ -142,8 +141,6 @@ export default function ClimberGame({ active, onExit }) {
     won: false,
     skills: 0,
     totalSkills: 0,
-    chain: 0,
-    perfect: false,
     pb: null,
     pbLabel: '',
   });
@@ -155,7 +152,6 @@ export default function ClimberGame({ active, onExit }) {
   const webLineRef = useRef(null);
   const webAccentRef = useRef(null);
   const springRef = useRef(null);
-  const particleRefs = useRef([]);
   const inputRef = useRef({ left: false, right: false, up: false });
   const jumpQueuedRef = useRef(false);
   const geometryRef = useRef(null);
@@ -181,14 +177,6 @@ export default function ClimberGame({ active, onExit }) {
 
     const collectedSkills = new Set();
     const flashTimers = new Map();
-    const particles = Array.from({ length: PARTICLE_COUNT }, () => ({
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      life: 0,
-      maxLife: 0.85,
-    }));
 
     const flashElement = (el) => {
       if (!el) return;
@@ -202,19 +190,6 @@ export default function ClimberGame({ active, onExit }) {
       flashTimers.set(el, timer);
     };
 
-    const spawnSummitBurst = (cx, cy) => {
-      particles.forEach((pt, idx) => {
-        const angle = (idx / PARTICLE_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-        const speed = 95 + Math.random() * 190;
-        pt.x = cx;
-        pt.y = cy;
-        pt.vx = Math.cos(angle) * speed;
-        pt.vy = Math.sin(angle) * speed - 90;
-        pt.life = 0.7 + Math.random() * 0.35;
-        pt.maxLife = pt.life;
-      });
-    };
-
     const state = {
       x: Math.round(geo.viewWidth / 2 - PLAYER_W / 2),
       y: geo.floorY - PLAYER_H,
@@ -222,7 +197,7 @@ export default function ClimberGame({ active, onExit }) {
       vy: 0,
       onGround: true,
       onRail: false,
-      wallSide: 0,
+      wallSide: 0, // -1 left wall, 1 right wall
       coyoteTimer: 0,
       jumpsLeft: 2,
       facing: 1,
@@ -234,26 +209,6 @@ export default function ClimberGame({ active, onExit }) {
       webAnchorX: 0,
       webAnchorY: 0,
       springTimer: 0,
-      senseTimer: 0,
-      runPhase: 0,
-      chain: 0,
-      lastPlatform: null,
-      hasLeftFloor: false,
-      touchedFloorAgain: false,
-    };
-
-    const shootWebTo = (anchorX, anchorY) => {
-      const centerX = state.x + PLAYER_W / 2;
-      state.webAnchorX = Math.max(12, Math.min((geometryRef.current?.viewWidth || 400) - 12, anchorX));
-      state.webAnchorY = Math.max(20, anchorY);
-      state.webTimer = 0.26;
-      state.onGround = false;
-      state.wallSide = 0;
-
-      const pullX = state.webAnchorX - centerX;
-      state.facing = pullX >= 0 ? 1 : -1;
-      state.vx = Math.max(-320, Math.min(320, pullX * 1.9));
-      state.vy = anchorY < state.y ? -575 : -390;
     };
 
     // Scroll smoothly to the starting position near the footer
@@ -271,8 +226,6 @@ export default function ClimberGame({ active, onExit }) {
         won: false,
         skills: 0,
         totalSkills: geo.totalSkills,
-        chain: 0,
-        perfect: false,
         pb: initialPb,
         pbLabel: initialPb ? `PB ${initialPb.toFixed(1)}s` : '',
       });
@@ -287,19 +240,6 @@ export default function ClimberGame({ active, onExit }) {
       setStones(updated.steppingStones);
       setSummitY(updated.summitY);
       state.x = Math.max(8, Math.min(updated.viewWidth - PLAYER_W - 8, state.x));
-    };
-
-    const onPointerDownWorld = (e) => {
-      if (state.won) return;
-      if (e.target instanceof Element && e.target.closest('.climber-hud, .system-status-btn')) {
-        return;
-      }
-      const targetX = e.clientX + window.scrollX;
-      const targetY = e.clientY + window.scrollY;
-      // Only web-zip if tapping/clicking meaningfully above or beside Spider-Man
-      if (targetY < state.y + PLAYER_H + 24) {
-        shootWebTo(targetX, targetY);
-      }
     };
 
     const onKeyDown = (e) => {
@@ -330,7 +270,6 @@ export default function ClimberGame({ active, onExit }) {
     };
 
     window.addEventListener('resize', onResize);
-    window.addEventListener('pointerdown', onPointerDownWorld);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
@@ -382,6 +321,7 @@ export default function ClimberGame({ active, onExit }) {
         if (jumpQueuedRef.current) {
           jumpQueuedRef.current = false;
           if (state.wallSide !== 0 && !state.onGround) {
+            // Wall-kick off .project-card / .contact-form edge
             state.vy = JUMP_VELOCITY * 0.96;
             state.vx = -state.wallSide * 250;
             state.facing = -state.wallSide;
@@ -393,6 +333,7 @@ export default function ClimberGame({ active, onExit }) {
             state.coyoteTimer = 0;
             state.jumpsLeft = 1;
           } else if (state.jumpsLeft > 0) {
+            // Web-zip toward nearest platform above
             const centerX = state.x + PLAYER_W / 2;
             let bestTarget = null;
             let bestScore = Infinity;
@@ -413,11 +354,16 @@ export default function ClimberGame({ active, onExit }) {
               }
             }
 
-            const anchorX = bestTarget
+            state.webAnchorX = bestTarget
               ? bestTarget.x
               : Math.max(16, Math.min(currentGeo.viewWidth - 16, centerX + state.facing * 26));
-            const anchorY = bestTarget ? bestTarget.y : Math.max(20, state.y - 165);
-            shootWebTo(anchorX, anchorY);
+            state.webAnchorY = bestTarget
+              ? bestTarget.y
+              : Math.max(20, state.y - 165);
+            state.webTimer = 0.24;
+
+            const pullX = state.webAnchorX - centerX;
+            state.vx += Math.max(-180, Math.min(180, pullX * 1.4));
             state.vy = DOUBLE_JUMP_VELOCITY;
             state.jumpsLeft -= 1;
           }
@@ -434,11 +380,6 @@ export default function ClimberGame({ active, onExit }) {
         const prevRight = state.x + PLAYER_W;
         state.x += state.vx * dt;
         state.y += state.vy * dt;
-
-        // Track if player has climbed away from the bottom floor
-        if (state.y < currentGeo.floorY - PLAYER_H - 40) {
-          state.hasLeftFloor = true;
-        }
 
         // Clamp horizontal bounds
         if (state.x < 8) {
@@ -458,6 +399,7 @@ export default function ClimberGame({ active, onExit }) {
             const overlapsY = state.y + PLAYER_H > p.y + 6 && state.y < p.y + p.h - 4;
             if (!overlapsY) continue;
 
+            // Touching left edge of card (wall is to player's right -> wallSide = 1)
             if (prevRight <= p.x + 5 && state.x + PLAYER_W >= p.x - 2 && (right || state.vx >= 0)) {
               state.x = p.x - PLAYER_W;
               state.vx = 0;
@@ -468,6 +410,7 @@ export default function ClimberGame({ active, onExit }) {
               flashElement(p.el);
               break;
             }
+            // Touching right edge of card (wall is to player's left -> wallSide = -1)
             if (prevLeft >= p.x + p.w - 5 && state.x <= p.x + p.w + 2 && (left || state.vx <= 0)) {
               state.x = p.x + p.w;
               state.vx = 0;
@@ -483,7 +426,6 @@ export default function ClimberGame({ active, onExit }) {
 
         // One-way platform landing (only when falling)
         state.onGround = false;
-        let landedPlatform = null;
         if (state.vy >= 0) {
           const newBottom = state.y + PLAYER_H;
           for (let i = 0; i < currentGeo.platforms.length; i += 1) {
@@ -491,17 +433,6 @@ export default function ClimberGame({ active, onExit }) {
             const overlapsX = state.x + PLAYER_W - 2 > p.x && state.x + 2 < p.x + p.w;
             if (overlapsX && prevBottom <= p.y + 6 && newBottom >= p.y) {
               state.y = p.y - PLAYER_H;
-              landedPlatform = p;
-
-              if (p.kind === 'floor') {
-                if (state.hasLeftFloor) {
-                  state.touchedFloorAgain = true;
-                  state.chain = 0;
-                }
-              } else if (p !== state.lastPlatform) {
-                state.chain += 1;
-                state.lastPlatform = p;
-              }
 
               if (p.el) {
                 if (!wasOnGround) flashElement(p.el);
@@ -534,26 +465,6 @@ export default function ClimberGame({ active, onExit }) {
           state.y = currentGeo.floorY - PLAYER_H;
           state.vy = 0;
           state.onGround = true;
-          if (state.hasLeftFloor) {
-            state.touchedFloorAgain = true;
-            state.chain = 0;
-          }
-        }
-
-        // Spider-Sense trigger: near tall wall edge OR near summit
-        const totalClimb = Math.max(1, currentGeo.floorY - PLAYER_H - currentGeo.summitY);
-        const climbed = Math.max(0, currentGeo.floorY - PLAYER_H - state.y);
-        const pct = Math.min(99, Math.round((climbed / totalClimb) * 100));
-
-        const nearEdge =
-          landedPlatform &&
-          landedPlatform.isWall &&
-          (state.x < landedPlatform.x + 10 || state.x + PLAYER_W > landedPlatform.x + landedPlatform.w - 10);
-
-        if (nearEdge || pct >= 90) {
-          state.senseTimer = 0.22;
-        } else {
-          state.senseTimer = Math.max(0, state.senseTimer - dt);
         }
 
         // Smooth camera follow
@@ -572,11 +483,6 @@ export default function ClimberGame({ active, onExit }) {
         // Check summit win condition
         if (state.y <= currentGeo.summitY) {
           state.won = true;
-          state.y = currentGeo.summitY;
-          state.vx = 0;
-          state.vy = 0;
-          spawnSummitBurst(state.x + PLAYER_W / 2, state.y + PLAYER_H / 2);
-
           const finalTime = (now - state.startTime) / 1000;
           let nextPb = initialPb;
           let pbLabel = '';
@@ -600,21 +506,20 @@ export default function ClimberGame({ active, onExit }) {
             won: true,
             skills: collectedSkills.size,
             totalSkills: currentGeo.totalSkills,
-            chain: state.chain,
-            perfect: !state.touchedFloorAgain,
             pb: nextPb,
             pbLabel,
           });
         } else if (now - state.lastHudUpdate > 90) {
           state.lastHudUpdate = now;
+          const totalClimb = Math.max(1, currentGeo.floorY - PLAYER_H - currentGeo.summitY);
+          const climbed = Math.max(0, currentGeo.floorY - PLAYER_H - state.y);
+          const pct = Math.min(99, Math.round((climbed / totalClimb) * 100));
           setHud({
             altitude: pct,
             elapsed: (now - state.startTime) / 1000,
             won: false,
             skills: collectedSkills.size,
             totalSkills: currentGeo.totalSkills,
-            chain: state.chain,
-            perfect: false,
             pb: initialPb,
             pbLabel: initialPb ? `PB ${initialPb.toFixed(1)}s` : '',
           });
@@ -650,41 +555,9 @@ export default function ClimberGame({ active, onExit }) {
         }
       }
 
-      // Animate summit burst particles
-      particles.forEach((pt, idx) => {
-        const el = particleRefs.current[idx];
-        if (!el) return;
-        if (pt.life > 0) {
-          pt.life = Math.max(0, pt.life - dt);
-          pt.vy += 420 * dt;
-          pt.x += pt.vx * dt;
-          pt.y += pt.vy * dt;
-          el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0)`;
-          el.style.opacity = `${(pt.life / pt.maxLife).toFixed(2)}`;
-        } else {
-          el.style.opacity = '0';
-        }
-      });
-
-      // Update Spider-Man pose & transform without React re-renders
       if (playerRef.current) {
-        let pose = 'idle';
-        if (state.won) {
-          pose = 'perch';
-        } else if (state.webTimer > 0) {
-          pose = 'web';
-        } else if (state.wallSide !== 0) {
-          pose = 'cling';
-        } else if (state.onGround && Math.abs(state.vx) > 25) {
-          state.runPhase += dt * 14;
-          pose = Math.floor(state.runPhase) % 2 === 0 ? 'run1' : 'run2';
-        }
-
-        playerRef.current.dataset.pose = pose;
-        playerRef.current.dataset.sense = state.senseTimer > 0 && !state.won ? 'true' : 'false';
-
         const scaleX = state.facing;
-        const scaleY = !state.onGround && state.vy < -80 ? 1.1 : 1;
+        const scaleY = !state.onGround && state.vy < -80 ? 1.12 : 1;
         playerRef.current.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0) scaleX(${scaleX}) scaleY(${scaleY})`;
       }
 
@@ -698,7 +571,6 @@ export default function ClimberGame({ active, onExit }) {
       window.cancelAnimationFrame(syncFrameId);
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('pointerdown', onPointerDownWorld);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       flashTimers.forEach((timer, el) => {
@@ -746,17 +618,7 @@ export default function ClimberGame({ active, onExit }) {
         </svg>
         <div ref={springRef} className="climber-spring-ripple" />
 
-        {Array.from({ length: PARTICLE_COUNT }, (_, idx) => (
-          <div
-            key={idx}
-            ref={(el) => {
-              particleRefs.current[idx] = el;
-            }}
-            className={`climber-particle ${idx % 2 === 0 ? 'is-red' : 'is-white'}`}
-          />
-        ))}
-
-        <div ref={playerRef} className="climber-sprite" data-pose="idle" data-sense="false">
+        <div ref={playerRef} className="climber-sprite">
           <svg
             width={PLAYER_W}
             height={PLAYER_H}
@@ -764,109 +626,30 @@ export default function ClimberGame({ active, onExit }) {
             fill="none"
             shapeRendering="crispEdges"
           >
-            {/* Spider-Sense Zig-Zag */}
-            <g className="spidey-sense">
-              <rect x="0" y="1" width="2" height="1" fill="#e1262f" />
-              <rect x="1" y="2" width="1" height="1" fill="#e1262f" />
-              <rect x="0" y="3" width="2" height="1" fill="#e1262f" />
-              <rect x="14" y="1" width="2" height="1" fill="#e1262f" />
-              <rect x="14" y="2" width="1" height="1" fill="#e1262f" />
-              <rect x="14" y="3" width="2" height="1" fill="#e1262f" />
-            </g>
-
-            {/* Head / Mask (shared across poses) */}
+            {/* Head / Mask */}
             <rect x="4" y="1" width="8" height="7" fill="#e1262f" />
             <rect x="3" y="2" width="1" height="5" fill="#111111" />
             <rect x="12" y="2" width="1" height="5" fill="#111111" />
             <rect x="5" y="0" width="6" height="1" fill="#111111" />
+            {/* Sharp White Pixel Eyes */}
             <rect x="5" y="3" width="2" height="2" fill="#ffffff" />
             <rect x="6" y="4" width="2" height="1" fill="#ffffff" />
             <rect x="10" y="3" width="2" height="2" fill="#ffffff" />
             <rect x="9" y="4" width="2" height="1" fill="#ffffff" />
-
-            {/* Idle Pose */}
-            <g className="pose pose-idle">
-              <rect x="4" y="8" width="8" height="6" fill="#e1262f" />
-              <rect x="3" y="8" width="1" height="5" fill="#111111" />
-              <rect x="12" y="8" width="1" height="5" fill="#111111" />
-              <rect x="7" y="9" width="2" height="3" fill="#111111" />
-              <rect x="4" y="12" width="8" height="2" fill="#111111" />
-              <rect x="2" y="9" width="1" height="3" fill="#e1262f" />
-              <rect x="13" y="9" width="1" height="3" fill="#e1262f" />
-              <rect x="4" y="14" width="3" height="3" fill="#111111" />
-              <rect x="9" y="14" width="3" height="3" fill="#111111" />
-              <rect x="4" y="17" width="3" height="3" fill="#e1262f" />
-              <rect x="9" y="17" width="3" height="3" fill="#e1262f" />
-            </g>
-
-            {/* Run Frame 1 */}
-            <g className="pose pose-run1">
-              <rect x="4" y="8" width="8" height="6" fill="#e1262f" />
-              <rect x="3" y="8" width="1" height="4" fill="#111111" />
-              <rect x="12" y="8" width="1" height="4" fill="#111111" />
-              <rect x="7" y="9" width="2" height="3" fill="#111111" />
-              <rect x="4" y="12" width="8" height="2" fill="#111111" />
-              <rect x="1" y="8" width="2" height="2" fill="#e1262f" />
-              <rect x="13" y="11" width="2" height="2" fill="#e1262f" />
-              <rect x="3" y="14" width="3" height="3" fill="#111111" />
-              <rect x="10" y="14" width="3" height="2" fill="#111111" />
-              <rect x="2" y="17" width="3" height="3" fill="#e1262f" />
-              <rect x="11" y="16" width="3" height="3" fill="#e1262f" />
-            </g>
-
-            {/* Run Frame 2 */}
-            <g className="pose pose-run2">
-              <rect x="4" y="8" width="8" height="6" fill="#e1262f" />
-              <rect x="3" y="8" width="1" height="4" fill="#111111" />
-              <rect x="12" y="8" width="1" height="4" fill="#111111" />
-              <rect x="7" y="9" width="2" height="3" fill="#111111" />
-              <rect x="4" y="12" width="8" height="2" fill="#111111" />
-              <rect x="1" y="11" width="2" height="2" fill="#e1262f" />
-              <rect x="13" y="8" width="2" height="2" fill="#e1262f" />
-              <rect x="5" y="14" width="3" height="3" fill="#111111" />
-              <rect x="8" y="14" width="3" height="3" fill="#111111" />
-              <rect x="5" y="17" width="3" height="3" fill="#e1262f" />
-              <rect x="9" y="17" width="3" height="3" fill="#e1262f" />
-            </g>
-
-            {/* Web-Shoot Pose */}
-            <g className="pose pose-web">
-              <rect x="4" y="8" width="8" height="6" fill="#e1262f" />
-              <rect x="7" y="9" width="2" height="3" fill="#111111" />
-              <rect x="4" y="12" width="8" height="2" fill="#111111" />
-              <rect x="12" y="5" width="3" height="3" fill="#e1262f" />
-              <rect x="2" y="10" width="2" height="2" fill="#e1262f" />
-              <rect x="4" y="14" width="3" height="2" fill="#111111" />
-              <rect x="9" y="14" width="3" height="3" fill="#111111" />
-              <rect x="3" y="16" width="3" height="3" fill="#e1262f" />
-              <rect x="9" y="17" width="3" height="3" fill="#e1262f" />
-            </g>
-
-            {/* Wall-Cling Pose */}
-            <g className="pose pose-cling">
-              <rect x="5" y="8" width="7" height="6" fill="#e1262f" />
-              <rect x="8" y="9" width="2" height="3" fill="#111111" />
-              <rect x="5" y="12" width="7" height="2" fill="#111111" />
-              <rect x="12" y="6" width="3" height="2" fill="#e1262f" />
-              <rect x="12" y="11" width="3" height="2" fill="#e1262f" />
-              <rect x="4" y="14" width="3" height="3" fill="#111111" />
-              <rect x="9" y="14" width="3" height="3" fill="#111111" />
-              <rect x="4" y="17" width="3" height="3" fill="#e1262f" />
-              <rect x="10" y="17" width="3" height="3" fill="#e1262f" />
-            </g>
-
-            {/* Summit Crouch / Perch Pose */}
-            <g className="pose pose-perch">
-              <rect x="3" y="8" width="10" height="5" fill="#e1262f" />
-              <rect x="7" y="9" width="2" height="2" fill="#111111" />
-              <rect x="3" y="11" width="10" height="2" fill="#111111" />
-              <rect x="2" y="12" width="2" height="4" fill="#e1262f" />
-              <rect x="12" y="12" width="2" height="4" fill="#e1262f" />
-              <rect x="3" y="13" width="4" height="4" fill="#111111" />
-              <rect x="9" y="13" width="4" height="4" fill="#111111" />
-              <rect x="2" y="17" width="4" height="3" fill="#e1262f" />
-              <rect x="10" y="17" width="4" height="3" fill="#e1262f" />
-            </g>
+            {/* Torso & Suit Accents */}
+            <rect x="4" y="8" width="8" height="6" fill="#e1262f" />
+            <rect x="3" y="8" width="1" height="5" fill="#111111" />
+            <rect x="12" y="8" width="1" height="5" fill="#111111" />
+            <rect x="7" y="9" width="2" height="3" fill="#111111" />
+            <rect x="4" y="12" width="8" height="2" fill="#111111" />
+            {/* Arms / Web-shooting Hands */}
+            <rect x="2" y="9" width="1" height="3" fill="#e1262f" />
+            <rect x="13" y="9" width="1" height="3" fill="#e1262f" />
+            {/* Legs & Boots */}
+            <rect x="4" y="14" width="3" height="3" fill="#111111" />
+            <rect x="9" y="14" width="3" height="3" fill="#111111" />
+            <rect x="4" y="17" width="3" height="3" fill="#e1262f" />
+            <rect x="9" y="17" width="3" height="3" fill="#e1262f" />
           </svg>
         </div>
       </div>
@@ -874,23 +657,17 @@ export default function ClimberGame({ active, onExit }) {
       <div className="climber-hud" role="region" aria-label="Climber mini-game controls">
         <div className="climber-hud-info">
           <span className="climber-hud-title">
-            {hud.won ? 'SUMMIT REACHED' : 'SPIDEY // CLIMB'}
+            {hud.won ? 'SUMMIT REACHED' : 'CLIMB // SITE'}
           </span>
           <span className="climber-hud-stat">ALT {String(hud.altitude).padStart(2, '0')}%</span>
           <span className="climber-hud-stat">
             SKILLS {String(hud.skills).padStart(2, '0')}/{String(hud.totalSkills).padStart(2, '0')}
           </span>
-          {!hud.won && hud.chain >= 2 ? (
-            <span className="climber-hud-stat is-record">CHAIN x{hud.chain}</span>
-          ) : null}
           <span className="climber-hud-stat">{hud.elapsed.toFixed(1)}s</span>
           {hud.pbLabel ? (
             <span className={`climber-hud-stat ${hud.won && hud.pbLabel.startsWith('NEW') ? 'is-record' : ''}`}>
               {hud.pbLabel}
             </span>
-          ) : null}
-          {hud.won && hud.perfect ? (
-            <span className="climber-hud-stat is-record">PERFECT CLIMB</span>
           ) : null}
           {hud.won && fullStackCollected ? (
             <span className="climber-hud-stat is-record">100% STACK</span>
@@ -932,7 +709,7 @@ export default function ClimberGame({ active, onExit }) {
             <button
               type="button"
               className="climber-touch-btn is-jump"
-              aria-label="Jump or web-zip"
+              aria-label="Jump"
               onPointerDown={(e) => {
                 e.preventDefault();
                 e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -942,7 +719,7 @@ export default function ClimberGame({ active, onExit }) {
               onPointerUp={setDir('up', false)}
               onPointerCancel={setDir('up', false)}
             >
-              ▲ WEB / JUMP
+              ▲ JUMP
             </button>
           </div>
         )}
