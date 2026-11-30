@@ -246,6 +246,42 @@
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
 }
 
+.climber-sprite .pose,
+.climber-sprite .spidey-sense {
+  display: none;
+}
+
+.climber-sprite[data-pose='idle'] .pose-idle,
+.climber-sprite[data-pose='run1'] .pose-run1,
+.climber-sprite[data-pose='run2'] .pose-run2,
+.climber-sprite[data-pose='web'] .pose-web,
+.climber-sprite[data-pose='cling'] .pose-cling,
+.climber-sprite[data-pose='perch'] .pose-perch {
+  display: inline;
+}
+
+.climber-sprite[data-sense='true'] .spidey-sense {
+  display: inline;
+}
+
+.climber-particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.climber-particle.is-red {
+  background: var(--red);
+}
+
+.climber-particle.is-white {
+  background: #ffffff;
+}
+
 .climber-web-layer {
   position: absolute;
   inset: 0;
