@@ -24,6 +24,7 @@ import {
 import './App.css';
 import './Enhancements.css';
 import ClimberGame from './components/ClimberGame';
+import ChatbotWidget from './components/chatbot/ChatbotWidget';
 
 /* ------------------- DATA ------------------- */
 const PROJECTS = [
@@ -827,6 +828,7 @@ export default function App() {
       </footer>
 
       <ClimberGame active={climberActive} onExit={() => setClimberActive(false)} />
+      <ChatbotWidget hidden={climberActive} />
     </div>
   );
 }

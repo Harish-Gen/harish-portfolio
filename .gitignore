@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 .env
+server/.env
+server/dist
+server/node_modules
+server/private_uploads
 
 # Editor directories and files
 .vscode/*

@@ -1,0 +1,74 @@
+{
+  "profile": {
+    "name": "Harish Kumar",
+    "title": "Software Engineer — Backend & AI Specialized",
+    "headline": "Full Stack Developer specializing in scalable APIs, AI-powered systems, and production-grade applications.",
+    "summary": "Specializing in .NET, Python, and React, with hands-on work in NLP, computer vision, and cloud-based AI solutions using Amazon SageMaker. Focused on building efficient backend architectures, optimizing performance, and delivering real-world solutions.",
+    "availability": "Open to backend developer roles and AI-driven product opportunities.",
+    "links": {
+      "email": "harishpalani2023@gmail.com",
+      "github": "https://github.com/Harish-Gen/",
+      "linkedin": "https://www.linkedin.com/in/im-harishkumar/",
+      "cv": "/harish-kumar-cv.pdf"
+    }
+  },
+  "skills": {
+    "Core & Backend": ["C# / .NET Core", "Entity Framework", "REST APIs", "Node.js", "System Design"],
+    "Data & AI": ["Python", "OpenCV", "Amazon SageMaker", "SQL Server", "PostgreSQL"],
+    "Frontend & Web": ["React.js", "React Native", "JavaScript", "Tailwind CSS", "Framer Motion"]
+  },
+  "experience": [
+    {
+      "date": "May 2025 – Present",
+      "title": "Software Engineer",
+      "company": "JOY IT Solutions",
+      "description": "Building scalable APIs with .NET, SQL Server, and PostgreSQL, plus web and mobile applications with React.js and React Native."
+    },
+    {
+      "date": "Apr 2024 – May 2025",
+      "title": "Analyst",
+      "company": "Objectways Technologies",
+      "description": "Worked on NLP-based AI projects using Amazon SageMaker. Processed and analyzed large datasets for machine learning models."
+    },
+    {
+      "date": "Mar 2023 – Jul 2023",
+      "title": "Full Stack Developer (Internship)",
+      "company": "Infognana Solutions",
+      "description": "Developed web applications using JavaScript and Node.js. Built frontend components and backend APIs."
+    }
+  ],
+  "projects": [
+    {
+      "title": "J-Star Workforce Management Platform",
+      "description": "A workforce coordination platform supporting staff scheduling, task assignment, attendance tracking, and real-time workforce management across hospitality, manufacturing, and logistics operations.",
+      "tech": ["Workforce Scheduling", "Task Management", "Attendance Tracking", "Operations"],
+      "live": null
+    },
+    {
+      "title": "JOY PIM — Product Information Management",
+      "description": "AI-powered product data platform that centralizes product information and digital assets, automates data validation and enrichment, and distributes consistent content across channels.",
+      "tech": ["Product Data", "Digital Assets", "AI Processing", "Multi-channel"],
+      "live": "https://joypim.com/"
+    },
+    {
+      "title": "Green Metrics — ESG Management Platform",
+      "description": "A centralized ESG platform for collecting sustainability data, tracking performance, and creating compliant reports with automated workflows and real-time insights.",
+      "tech": ["ESG Data", "Reporting", "Compliance", "Analytics"],
+      "live": "https://greenmetrics.co/"
+    },
+    {
+      "title": "GRC Application",
+      "description": "A configurable Governance, Risk, and Compliance application with a dynamic rule engine for creating and managing complex business rules, including nested conditions.",
+      "tech": [".NET Core", "SQL Server", "React Query Builder", "JSON"],
+      "live": "https://joyitsolutions.co/grc/"
+    },
+    {
+      "title": "AI Digital Parking System",
+      "description": "Real-time computer vision system that detects parking slot availability using OpenCV. Improves parking efficiency through automation.",
+      "tech": ["Python", "OpenCV", "AI Logic", "Backend"],
+      "live": null
+    }
+  ],
+  "education": [],
+  "certifications": []
+}

@@ -1,0 +1,37 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/env.js';
+import { chatRouter } from './routes/chat.routes.js';
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.FRONTEND_ORIGIN.split(',').map((origin) => origin.trim()),
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '64kb' }));
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'harish-portfolio-api',
+    provider: 'gemini',
+    aiConfigured: Boolean(env.GEMINI_API_KEY),
+    model: env.GEMINI_CHAT_MODEL,
+  });
+});
+
+app.use('/api', chatRouter);
+
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Unhandled server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+app.listen(env.PORT, () => {
+  console.log(`Portfolio AI server listening on http://localhost:${env.PORT}`);
+});
