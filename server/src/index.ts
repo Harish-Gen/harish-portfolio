@@ -6,7 +6,7 @@ import { chatRouter } from './routes/chat.routes.js';
 
 const app = express();
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
     origin: env.FRONTEND_ORIGIN.split(',').map((origin) => origin.trim()),

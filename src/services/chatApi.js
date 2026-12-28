@@ -105,7 +105,7 @@ async function streamMockFallback({ message, onToken, signal }) {
         content: [
           'I can answer questions about **Harish’s background, skills, work experience, and projects** based on this portfolio.',
           '',
-          'The AI backend is currently offline, so try starting `server/` with your `OPENAI_API_KEY` — or ask about his **GRC platform**, **skills**, or **experience**.',
+          'The AI backend is currently offline, so try starting `server/` with your `GEMINI_API_KEY` — or ask about his **GRC platform**, **skills**, or **experience**.',
         ].join('\n'),
         sources: [{ title: 'Offline Fallback', type: 'preview' }],
       };
