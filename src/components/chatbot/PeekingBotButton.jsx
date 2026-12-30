@@ -24,7 +24,9 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
   const leftPupilRef = useRef(null);
   const rightPupilRef = useRef(null);
 
-  // 1. Section-aware thought cloud based on the section currently in view
+  const isTyping = isOpen && isStreaming;
+
+  // Section-aware thought cloud based on the section currently in view
   useEffect(() => {
     let frameId = 0;
     const detectSection = () => {
@@ -53,7 +55,7 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
     };
   }, []);
 
-  // 2. Smooth 60fps cursor tracking: eye sockets + inner pupils + subtle ±4° head tilt
+  // Smooth 60fps cursor tracking: eye blocks + white core pupils + subtle ±4° head tilt
   useEffect(() => {
     if (isOpen) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -78,7 +80,7 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
       if (eyesGroupRef.current) {
         eyesGroupRef.current.style.transform = `translate(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px)`;
       }
-      const pupilTransform = `translate(${(currentX * 0.35).toFixed(2)}px, ${(currentY * 0.45).toFixed(2)}px)`;
+      const pupilTransform = `translate(${(currentX * 0.3).toFixed(2)}px, ${(currentY * 0.4).toFixed(2)}px)`;
       if (leftPupilRef.current) leftPupilRef.current.style.transform = pupilTransform;
       if (rightPupilRef.current) rightPupilRef.current.style.transform = pupilTransform;
 
@@ -100,15 +102,15 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
       if (!svg) return;
       const rect = svg.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height * 0.58;
+      const centerY = rect.top + rect.height * 0.56;
       const dx = e.clientX - centerX;
       const dy = e.clientY - centerY;
 
       const normX = Math.max(-1, Math.min(1, dx / 260));
       const normY = Math.max(-1, Math.min(1, dy / 220));
-      targetX = normX * 4.6;
-      targetY = normY * 3.2;
-      targetTilt = normX * 4.2;
+      targetX = normX * 5.2;
+      targetY = normY * 3.4;
+      targetTilt = normX * 3.8;
       schedule();
     };
 
@@ -171,118 +173,258 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
 
       <motion.button
         type="button"
-        className={`peeking-bot-btn ${isOpen ? 'is-open' : ''} ${isStreaming ? 'is-thinking' : ''}`}
+        className={`peeking-bot-btn ${isOpen ? 'is-open' : ''} ${isTyping ? 'is-typing' : ''}`}
         onClick={onToggle}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         aria-label={isOpen ? 'Close AI assistant' : 'Open AI assistant'}
         aria-expanded={isOpen}
-        whileTap={{ scale: 0.96 }}
+        whileTap={{ scale: 0.97 }}
       >
         <svg
           ref={svgRef}
           className="peeking-bot-svg"
-          width="96"
-          height="58"
-          viewBox="0 0 96 58"
+          width="128"
+          height="74"
+          viewBox="0 0 128 74"
           fill="none"
           aria-hidden="true"
         >
-          {/* Tilting head assembly (bobs gently while typing) */}
-          <g ref={headGroupRef} className={`bot-head-tilt ${isOpen && isStreaming ? 'is-typing' : ''}`}>
-            {/* Side ears */}
-            <rect x="19" y="20" width="6" height="19" rx="2" fill="var(--bg)" stroke="var(--text)" strokeWidth="2" />
-            <rect x="71" y="20" width="6" height="19" rx="2" fill="var(--bg)" stroke="var(--text)" strokeWidth="2" />
+          <defs>
+            {/* Subtle dot-matrix texture inside the bot's visor */}
+            <pattern id="bot-visor-dots" width="5" height="5" patternUnits="userSpaceOnUse">
+              <circle cx="2.5" cy="2.5" r="0.65" fill="rgba(255,255,255,0.08)" />
+            </pattern>
+            {/* Soft LED bloom for the red pixel eyes and antenna */}
+            <filter id="bot-led-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="2.1" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            {/* Matte hardware bevel gradient */}
+            <linearGradient id="bot-chassis-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.12)" />
+              <stop offset="28%" stopColor="rgba(255,255,255,0)" />
+              <stop offset="100%" stopColor="rgba(0,0,0,0.22)" />
+            </linearGradient>
+          </defs>
 
-            {/* Main boxy head peeking up from bottom edge */}
-            <rect x="24" y="10" width="48" height="46" rx="8" fill="var(--bg)" stroke="var(--text)" strokeWidth="2" />
-            <rect x="29" y="15" width="38" height="36" rx="4" fill="var(--surface)" stroke="var(--line)" strokeWidth="1.2" />
-
-            {/* Pulsing red antenna signal */}
-            <line x1="48" y1="10" x2="48" y2="5" stroke="var(--text)" strokeWidth="1.6" />
-            <circle className="bot-antenna-pulse" cx="48" cy="4" r="3" fill="none" stroke="var(--red)" strokeWidth="1.2" />
-            <circle cx="48" cy="4" r="2.6" fill="var(--red)" />
-
-            {/* Eye states: focused typing scan -> open close X -> hover happy ^ ^ -> tracking + blink */}
-            {isOpen && isStreaming ? (
-              <g className="bot-eyes-thinking">
-                <rect x="35" y="30" width="7" height="5" rx="1" fill="var(--red)" />
-                <rect x="54" y="30" width="7" height="5" rx="1" fill="var(--red)" />
-              </g>
-            ) : isOpen ? (
-              <g className="bot-close-eyes" stroke="var(--red)" strokeWidth="2.4" strokeLinecap="square">
-                <line x1="36" y1="27" x2="42" y2="33" />
-                <line x1="42" y1="27" x2="36" y2="33" />
-                <line x1="54" y1="27" x2="60" y2="33" />
-                <line x1="60" y1="27" x2="54" y2="33" />
-              </g>
-            ) : isHovered ? (
-              <g
-                className="bot-eyes-happy"
+          {/* Outer lift group — rises cleanly above the mini keyboard when typing */}
+          <g className={`bot-lift-group ${isTyping ? 'is-typing' : ''}`}>
+            {/* Tilting head assembly */}
+            <g ref={headGroupRef} className={`bot-head-tilt ${isTyping ? 'is-typing' : ''}`}>
+              {/* Antenna */}
+              <line x1="64" y1="18" x2="64" y2="10" stroke="var(--text)" strokeWidth="1.8" />
+              <circle
+                className="bot-antenna-pulse"
+                cx="64"
+                cy="8"
+                r="3.2"
+                fill="none"
                 stroke="var(--red)"
-                strokeWidth="2.6"
+                strokeWidth="1.2"
+              />
+              <circle cx="64" cy="8" r="3" fill="var(--red)" filter="url(#bot-led-glow)" />
+
+              {/* Left & right rounded ear caps */}
+              <rect
+                x="26"
+                y="32"
+                width="7"
+                height="20"
+                rx="3"
+                fill="var(--surface)"
+                stroke="var(--text)"
+                strokeWidth="1.8"
+              />
+              <rect
+                x="95"
+                y="32"
+                width="7"
+                height="20"
+                rx="3"
+                fill="var(--surface)"
+                stroke="var(--text)"
+                strokeWidth="1.8"
+              />
+
+              {/* Main chassis */}
+              <rect
+                x="32"
+                y="18"
+                width="64"
+                height="48"
+                rx="10"
+                fill="var(--bg)"
+                stroke="var(--text)"
+                strokeWidth="2"
+              />
+              <rect
+                x="32"
+                y="18"
+                width="64"
+                height="48"
+                rx="10"
+                fill="url(#bot-chassis-grad)"
+                pointerEvents="none"
+              />
+              {/* Subtle top highlight bevel */}
+              <line
+                x1="42"
+                y1="20.5"
+                x2="86"
+                y2="20.5"
+                stroke="rgba(255,255,255,0.22)"
+                strokeWidth="1"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="35,32 39,26 43,32" />
-                <polyline points="53,32 57,26 61,32" />
-              </g>
-            ) : (
-              <g ref={eyesGroupRef} className="bot-eyes-track">
-                <g className="bot-eyes-blink">
-                  {/* Left pixel LED eye */}
-                  <rect x="35" y="25" width="7" height="11" rx="1.5" fill="var(--red)" />
-                  <rect ref={leftPupilRef} x="37" y="29" width="3" height="3" fill="#ffffff" />
-                  {/* Right pixel LED eye */}
-                  <rect x="54" y="25" width="7" height="11" rx="1.5" fill="var(--red)" />
-                  <rect ref={rightPupilRef} x="56" y="29" width="3" height="3" fill="#ffffff" />
+              />
+
+              {/* Deep matte inset visor + dot-matrix grid */}
+              <rect
+                x="38"
+                y="24"
+                width="52"
+                height="35"
+                rx="6"
+                fill="#0b0b0c"
+                stroke="var(--line)"
+                strokeWidth="1.2"
+              />
+              <rect x="38" y="24" width="52" height="35" rx="6" fill="url(#bot-visor-dots)" />
+
+              {/* Eye states */}
+              {isTyping ? (
+                <g className="bot-eyes-thinking" filter="url(#bot-led-glow)">
+                  <rect x="47" y="38" width="9" height="6" rx="1.5" fill="var(--red)" />
+                  <rect x="50" y="39.5" width="3" height="2" fill="#ffffff" />
+                  <rect x="72" y="38" width="9" height="6" rx="1.5" fill="var(--red)" />
+                  <rect x="75" y="39.5" width="3" height="2" fill="#ffffff" />
                 </g>
-              </g>
-            )}
+              ) : isOpen ? (
+                <g
+                  className="bot-close-eyes"
+                  stroke="var(--red)"
+                  strokeWidth="2.8"
+                  strokeLinecap="square"
+                  filter="url(#bot-led-glow)"
+                >
+                  <line x1="48" y1="36" x2="56" y2="44" />
+                  <line x1="56" y1="36" x2="48" y2="44" />
+                  <line x1="72" y1="36" x2="80" y2="44" />
+                  <line x1="80" y1="36" x2="72" y2="44" />
+                </g>
+              ) : isHovered ? (
+                <g
+                  className="bot-eyes-happy"
+                  stroke="var(--red)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  filter="url(#bot-led-glow)"
+                >
+                  <polyline points="47,43 52,36 57,43" />
+                  <polyline points="71,43 76,36 81,43" />
+                </g>
+              ) : (
+                <g ref={eyesGroupRef} className="bot-eyes-track">
+                  <g className="bot-eyes-blink" filter="url(#bot-led-glow)">
+                    {/* Left LED eye */}
+                    <rect x="47" y="34" width="9" height="13" rx="2" fill="var(--red)" />
+                    <rect ref={leftPupilRef} x="50" y="38" width="3.5" height="3.5" rx="0.6" fill="#ffffff" />
+                    {/* Right LED eye */}
+                    <rect x="72" y="34" width="9" height="13" rx="2" fill="var(--red)" />
+                    <rect ref={rightPupilRef} x="75" y="38" width="3.5" height="3.5" rx="0.6" fill="#ffffff" />
+                  </g>
+                </g>
+              )}
+            </g>
           </g>
 
-          {/* Mini hardware keyboard that slides up from the bottom screen edge when typing */}
+          {/* Crisp bottom screen-edge resting ledge */}
+          <line
+            x1="2"
+            y1="66"
+            x2="126"
+            y2="66"
+            stroke="var(--text)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+
+          {/* Mask below the ledge so the resting bot sits naturally behind the edge */}
+          <rect x="0" y="66.5" width="128" height="8" fill="var(--bg)" opacity="0.92" />
+
+          {/* Slide-up mini hardware keyboard (sits cleanly BELOW the lifted visor) */}
           <AnimatePresence>
-            {isOpen && isStreaming && (
+            {isTyping && (
               <motion.g
                 key="bot-keyboard"
                 className="bot-keyboard"
-                initial={{ y: 24, opacity: 0 }}
+                initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 24, opacity: 0 }}
+                exit={{ y: 20, opacity: 0 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
-                {/* Keyboard body */}
-                <rect x="14" y="42" width="68" height="15" rx="2" fill="var(--bg)" stroke="var(--text)" strokeWidth="1.6" />
-                {/* Row 1 mini keycaps */}
-                <rect className="bot-key bot-key-1" x="18" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-2" x="26" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-3" x="34" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-4" x="42" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-5" x="50" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-6" x="58" y="45" width="6" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-7" x="66" y="45" width="12" height="4" rx="0.8" fill="var(--line)" />
-                {/* Row 2 mini keycaps + spacebar */}
-                <rect className="bot-key bot-key-3" x="18" y="51" width="9" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-5" x="29" y="51" width="30" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-2" x="61" y="51" width="7" height="4" rx="0.8" fill="var(--line)" />
-                <rect className="bot-key bot-key-4" x="70" y="51" width="8" height="4" rx="0.8" fill="var(--red)" />
+                <rect
+                  x="22"
+                  y="54"
+                  width="84"
+                  height="17"
+                  rx="2.5"
+                  fill="var(--bg)"
+                  stroke="var(--text)"
+                  strokeWidth="1.6"
+                />
+                {/* Row 1 keys */}
+                <rect className="bot-key bot-key-1" x="26" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-2" x="36" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-3" x="46" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-4" x="56" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-5" x="66" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-6" x="76" y="57" width="8" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-7" x="86" y="57" width="16" height="4.5" rx="0.8" fill="var(--line)" />
+                {/* Row 2 keys + spacebar + red Enter key */}
+                <rect className="bot-key bot-key-3" x="26" y="63.5" width="12" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-5" x="40" y="63.5" width="38" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-2" x="80" y="63.5" width="10" height="4.5" rx="0.8" fill="var(--line)" />
+                <rect className="bot-key bot-key-4" x="92" y="63.5" width="10" height="4.5" rx="0.8" fill="var(--red)" />
               </motion.g>
             )}
           </AnimatePresence>
 
-          {/* Left pixel hand (grips bottom edge OR hops onto the keyboard while typing) */}
-          <g className={`bot-hand-left ${isOpen && isStreaming ? 'is-typing' : ''}`}>
-            <rect x="10" y="41" width="13" height="10" rx="2.5" fill="var(--bg)" stroke="var(--text)" strokeWidth="2" />
-            <line x1="14" y1="42" x2="14" y2="50" stroke="var(--text)" strokeWidth="1.4" />
-            <line x1="18.5" y1="42" x2="18.5" y2="50" stroke="var(--text)" strokeWidth="1.4" />
+          {/* Left gripping pixel hand */}
+          <g className={`bot-hand-left ${isTyping ? 'is-typing' : ''}`}>
+            <rect
+              x="12"
+              y="58"
+              width="16"
+              height="12"
+              rx="3"
+              fill="var(--bg)"
+              stroke="var(--text)"
+              strokeWidth="2"
+            />
+            <line x1="17.3" y1="59.5" x2="17.3" y2="68.5" stroke="var(--text)" strokeWidth="1.5" />
+            <line x1="22.6" y1="59.5" x2="22.6" y2="68.5" stroke="var(--text)" strokeWidth="1.5" />
           </g>
 
-          {/* Right pixel hand */}
-          <g className={`bot-hand-right ${isOpen && isStreaming ? 'is-typing' : ''}`}>
-            <rect x="73" y="41" width="13" height="10" rx="2.5" fill="var(--bg)" stroke="var(--text)" strokeWidth="2" />
-            <line x1="77.5" y1="42" x2="77.5" y2="50" stroke="var(--text)" strokeWidth="1.4" />
-            <line x1="82" y1="42" x2="82" y2="50" stroke="var(--text)" strokeWidth="1.4" />
+          {/* Right gripping pixel hand */}
+          <g className={`bot-hand-right ${isTyping ? 'is-typing' : ''}`}>
+            <rect
+              x="100"
+              y="58"
+              width="16"
+              height="12"
+              rx="3"
+              fill="var(--bg)"
+              stroke="var(--text)"
+              strokeWidth="2"
+            />
+            <line x1="105.3" y1="59.5" x2="105.3" y2="68.5" stroke="var(--text)" strokeWidth="1.5" />
+            <line x1="110.6" y1="59.5" x2="110.6" y2="68.5" stroke="var(--text)" strokeWidth="1.5" />
           </g>
         </svg>
       </motion.button>

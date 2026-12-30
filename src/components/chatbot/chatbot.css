@@ -24,15 +24,15 @@
 .bot-cloud {
   pointer-events: auto;
   position: relative;
-  margin-bottom: 4px;
-  margin-right: 4px;
+  margin-bottom: 6px;
+  margin-right: 6px;
   padding: 7px 10px 7px 11px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: 220px;
+  max-width: 230px;
   border: 1px solid var(--text);
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--bg);
   color: var(--text);
   font: 10px var(--mono);
@@ -40,7 +40,7 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
   transition: border-color 180ms ease, transform 180ms ease;
 }
 
@@ -49,7 +49,7 @@
   transform: translateY(-2px);
 }
 
-/* Little thought/cloud tail pointing down at the bot head */
+/* Crisp thought/cloud tail centered above the bot's antenna */
 .bot-cloud::before,
 .bot-cloud::after {
   content: '';
@@ -63,14 +63,14 @@
 .bot-cloud::before {
   width: 7px;
   height: 7px;
-  right: 32px;
+  right: 54px;
   bottom: -6px;
 }
 
 .bot-cloud::after {
   width: 4px;
   height: 4px;
-  right: 38px;
+  right: 55.5px;
   bottom: -11px;
 }
 
@@ -112,14 +112,14 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  transform: translateY(8px);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, 0.28));
+  transform: translateY(2px);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 -8px 22px rgba(0, 0, 0, 0.32));
 }
 
 .peeking-bot-btn:hover,
 .peeking-bot-btn:focus-visible {
-  transform: translateY(1px);
+  transform: translateY(-3px);
   outline: none;
 }
 
@@ -128,20 +128,29 @@
 }
 
 .peeking-bot-btn.is-open {
-  transform: translateY(4px);
+  transform: translateY(0);
 }
 
 .peeking-bot-svg {
   display: block;
+  overflow: visible;
+}
+
+.bot-lift-group {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bot-lift-group.is-typing {
+  transform: translateY(-15px);
 }
 
 .bot-head-tilt {
-  transform-origin: 48px 50px;
+  transform-origin: 64px 62px;
   will-change: transform;
 }
 
 .bot-antenna-pulse {
-  transform-origin: 48px 6px;
+  transform-origin: 64px 8px;
   animation: bot-antenna-ring 2.5s infinite ease-out;
 }
 
@@ -161,21 +170,21 @@
 }
 
 .bot-eyes-blink {
-  transform-origin: 48px 32.5px;
+  transform-origin: 64px 40.5px;
   animation: bot-blink 4.2s infinite ease-in-out;
 }
 
 .bot-eyes-thinking {
-  animation: bot-scan 0.9s infinite ease-in-out alternate;
+  animation: bot-scan 0.85s infinite ease-in-out alternate;
 }
 
 @keyframes bot-scan {
   0% {
-    transform: translateX(-4px);
-    opacity: 0.7;
+    transform: translateX(-5px);
+    opacity: 0.78;
   }
   100% {
-    transform: translateX(4px);
+    transform: translateX(5px);
     opacity: 1;
   }
 }
@@ -189,8 +198,8 @@
   }
 }
 
-.peeking-bot-btn.is-thinking .bot-antenna-pulse {
-  animation-duration: 0.9s;
+.peeking-bot-btn.is-typing .bot-antenna-pulse {
+  animation-duration: 0.85s;
 }
 
 .bot-head-tilt.is-typing {
@@ -199,7 +208,7 @@
 
 @keyframes bot-type-bob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(1.5px); }
+  50% { transform: translateY(1.8px); }
 }
 
 .bot-hand-left.is-typing {
@@ -211,13 +220,13 @@
 }
 
 @keyframes bot-tap-left {
-  0%, 100% { transform: translate(12px, -3px); }
-  50% { transform: translate(16px, 2px); }
+  0%, 100% { transform: translate(22px, -6px); }
+  50% { transform: translate(27px, -1px); }
 }
 
 @keyframes bot-tap-right {
-  0%, 100% { transform: translate(-12px, -3px); }
-  50% { transform: translate(-16px, 2px); }
+  0%, 100% { transform: translate(-22px, -6px); }
+  50% { transform: translate(-27px, -1px); }
 }
 
 .bot-key {
@@ -647,8 +656,8 @@
   }
 
   .peeking-bot-svg {
-    width: 82px;
-    height: 44px;
+    width: 108px;
+    height: 62px;
   }
 
   .chatbot-panel {
