@@ -2,46 +2,252 @@
 
 .chatbot-root {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: 26px;
+  bottom: 0;
   z-index: 38;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 12px;
+  gap: 8px;
   pointer-events: none;
 }
 
-.chatbot-fab {
+/* Peeking Edge Bot (flush to bottom edge on all screens) */
+.peeking-bot-anchor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.bot-cloud {
   pointer-events: auto;
-  height: 44px;
-  padding: 0 16px;
+  position: relative;
+  margin-bottom: 4px;
+  margin-right: 4px;
+  padding: 7px 10px 7px 11px;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
+  max-width: 220px;
   border: 1px solid var(--text);
+  border-radius: 16px;
   background: var(--bg);
   color: var(--text);
   font: 10px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  transition: border-color 180ms ease, transform 180ms ease;
 }
 
-.chatbot-fab:hover,
-.chatbot-fab.is-open {
+.bot-cloud:hover {
   border-color: var(--red);
+  transform: translateY(-2px);
+}
+
+/* Little thought/cloud tail pointing down at the bot head */
+.bot-cloud::before,
+.bot-cloud::after {
+  content: '';
+  position: absolute;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+.bot-cloud::before {
+  width: 7px;
+  height: 7px;
+  right: 32px;
+  bottom: -6px;
+}
+
+.bot-cloud::after {
+  width: 4px;
+  height: 4px;
+  right: 38px;
+  bottom: -11px;
+}
+
+.bot-cloud:hover::before,
+.bot-cloud:hover::after {
+  border-color: var(--red);
+}
+
+.bot-cloud-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.bot-cloud-dismiss {
+  margin-left: 2px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  font: 12px var(--mono);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bot-cloud-dismiss:hover {
   color: var(--red);
 }
 
-.chatbot-fab-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--red);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 20%, transparent);
+.peeking-bot-btn {
+  pointer-events: auto;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transform: translateY(8px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, 0.28));
+}
+
+.peeking-bot-btn:hover,
+.peeking-bot-btn:focus-visible {
+  transform: translateY(1px);
+  outline: none;
+}
+
+.peeking-bot-btn:focus-visible .peeking-bot-svg {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--red) 65%, transparent));
+}
+
+.peeking-bot-btn.is-open {
+  transform: translateY(4px);
+}
+
+.peeking-bot-svg {
+  display: block;
+}
+
+.bot-head-tilt {
+  transform-origin: 48px 50px;
+  will-change: transform;
+}
+
+.bot-antenna-pulse {
+  transform-origin: 48px 6px;
+  animation: bot-antenna-ring 2.5s infinite ease-out;
+}
+
+@keyframes bot-antenna-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  70%, 100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+.bot-eyes-track {
+  will-change: transform;
+}
+
+.bot-eyes-blink {
+  transform-origin: 48px 32.5px;
+  animation: bot-blink 4.2s infinite ease-in-out;
+}
+
+.bot-eyes-thinking {
+  animation: bot-scan 0.9s infinite ease-in-out alternate;
+}
+
+@keyframes bot-scan {
+  0% {
+    transform: translateX(-4px);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(4px);
+    opacity: 1;
+  }
+}
+
+@keyframes bot-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+.peeking-bot-btn.is-thinking .bot-antenna-pulse {
+  animation-duration: 0.9s;
+}
+
+.bot-head-tilt.is-typing {
+  animation: bot-type-bob 0.36s infinite ease-in-out;
+}
+
+@keyframes bot-type-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(1.5px); }
+}
+
+.bot-hand-left.is-typing {
+  animation: bot-tap-left 0.24s infinite ease-in-out;
+}
+
+.bot-hand-right.is-typing {
+  animation: bot-tap-right 0.24s infinite ease-in-out 0.12s;
+}
+
+@keyframes bot-tap-left {
+  0%, 100% { transform: translate(12px, -3px); }
+  50% { transform: translate(16px, 2px); }
+}
+
+@keyframes bot-tap-right {
+  0%, 100% { transform: translate(-12px, -3px); }
+  50% { transform: translate(-16px, 2px); }
+}
+
+.bot-key {
+  animation: bot-key-flash 0.52s infinite steps(1, end);
+}
+
+.bot-key-2 { animation-delay: 0.11s; }
+.bot-key-3 { animation-delay: 0.23s; }
+.bot-key-4 { animation-delay: 0.06s; }
+.bot-key-5 { animation-delay: 0.34s; }
+.bot-key-6 { animation-delay: 0.17s; }
+.bot-key-7 { animation-delay: 0.41s; }
+
+@keyframes bot-key-flash {
+  0%, 68%, 100% { fill: var(--line); }
+  70%, 84% { fill: var(--red); }
+  85%, 94% { fill: var(--text); }
+}
+
+.peeking-bot-btn:hover .bot-hand-left:not(.is-typing) {
+  transform: translateY(-1px);
+}
+
+.peeking-bot-btn:hover .bot-hand-right:not(.is-typing) {
+  transform: translateY(-1px);
+}
+
+.bot-hand-left,
+.bot-hand-right {
+  transition: transform 180ms ease;
 }
 
 .chatbot-panel {
@@ -431,7 +637,18 @@
 @media (max-width: 600px) {
   .chatbot-root {
     right: 12px;
-    bottom: 12px;
+    bottom: 0;
+  }
+
+  .bot-cloud {
+    font-size: 9px;
+    padding: 6px 9px;
+    max-width: 195px;
+  }
+
+  .peeking-bot-svg {
+    width: 82px;
+    height: 44px;
   }
 
   .chatbot-panel {
@@ -442,16 +659,17 @@
     max-height: calc(100dvh - 20px);
     z-index: 42;
   }
-
-  .chatbot-fab {
-    height: 40px;
-    padding: 0 13px;
-    font-size: 9px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-typing-dot {
+  .chat-typing-dot,
+  .bot-eyes-blink,
+  .bot-antenna-pulse,
+  .bot-eyes-thinking,
+  .bot-head-tilt.is-typing,
+  .bot-hand-left.is-typing,
+  .bot-hand-right.is-typing,
+  .bot-key {
     animation: none;
     opacity: 0.85;
   }

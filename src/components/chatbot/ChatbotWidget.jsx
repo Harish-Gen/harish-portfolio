@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 // motion is consumed in JSX member elements, which core ESLint does not count as variable usage.
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Trash2 } from 'lucide-react';
+import { X, Send, Trash2 } from 'lucide-react';
 import { SUGGESTED_QUESTIONS, setStoredSessionId, streamChatReply } from '../../services/chatApi';
 import ChatMessage from './ChatMessage';
 import SuggestedPrompts from './SuggestedPrompts';
+import PeekingBotButton from './PeekingBotButton';
 import './chatbot.css';
 
 const STORAGE_KEY = 'harish_portfolio_chat_v1';
@@ -257,18 +258,11 @@ export default function ChatbotWidget({ hidden = false }) {
         )}
       </AnimatePresence>
 
-      <motion.button
-        type="button"
-        className={`chatbot-fab ${isOpen ? 'is-open' : ''}`}
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={isOpen ? 'Close AI assistant' : 'Open AI assistant'}
-        aria-expanded={isOpen}
-        whileTap={{ scale: 0.94 }}
-      >
-        <span className="chatbot-fab-dot" aria-hidden="true" />
-        {isOpen ? <X size={16} /> : <MessageSquare size={16} />}
-        <span className="chatbot-fab-label">{isOpen ? 'CLOSE' : 'ASK AI'}</span>
-      </motion.button>
+      <PeekingBotButton
+        isOpen={isOpen}
+        isStreaming={isStreaming}
+        onToggle={() => setIsOpen((prev) => !prev)}
+      />
     </div>
   );
 }
