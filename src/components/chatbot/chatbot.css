@@ -475,23 +475,41 @@
   font-weight: 600;
 }
 
-/* Source citation chips */
+/* Source citation tags */
 .chat-sources {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 5px;
   margin-top: 2px;
+}
+
+.chat-sources-label {
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--secondary);
+  margin-right: 2px;
 }
 
 .chat-source-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 6px;
+  padding: 2px 6px;
   border: 1px solid var(--line);
   font: 8px var(--mono);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--secondary);
+}
+
+.chat-source-chip.is-link {
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.chat-source-chip.is-link:hover {
+  border-color: var(--red);
+  color: var(--red);
 }
 
 /* Suggested questions */

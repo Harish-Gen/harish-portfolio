@@ -50,12 +50,27 @@ export default function ChatMessage({ message }) {
 
       {!isUser && message.sources && message.sources.length > 0 && !message.streaming ? (
         <div className="chat-sources" aria-label="Sources">
-          {message.sources.map((src, idx) => (
-            <span key={`${src.title}-${idx}`} className="chat-source-chip">
-              <FileText size={10} aria-hidden="true" />
-              <span>{src.title}</span>
-            </span>
-          ))}
+          <span className="chat-sources-label">SOURCES:</span>
+          {message.sources.map((src, idx) =>
+            src.type === 'resume' ? (
+              <a
+                key={`${src.title}-${idx}`}
+                href="/harish-kumar-cv.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="chat-source-chip is-link"
+                title="Open Harish Kumar's Resume PDF"
+              >
+                <FileText size={10} aria-hidden="true" />
+                <span>{src.title}</span>
+              </a>
+            ) : (
+              <span key={`${src.title}-${idx}`} className="chat-source-chip">
+                <FileText size={10} aria-hidden="true" />
+                <span>{src.title}</span>
+              </span>
+            )
+          )}
         </div>
       ) : null}
     </motion.div>

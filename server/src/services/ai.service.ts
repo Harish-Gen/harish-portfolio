@@ -133,6 +133,12 @@ function buildSources(query: string, chunks: RetrievedChunk[]): SourceRef[] {
   return sources.slice(0, 6);
 }
 
+function isSimpleGreeting(message: string): boolean {
+  return /^(hi|hello|hey|hii+|yo|hola|namaste|good (morning|afternoon|evening)|thanks?|thank you|ok|okay|bye)[\s!?.]*$/i.test(
+    message.trim()
+  );
+}
+
 export async function streamPortfolioAnswer(params: {
   message: string;
   history: ChatTurn[];
@@ -153,8 +159,9 @@ export async function streamPortfolioAnswer(params: {
   const client = getClient();
   const trimmedHistory = params.history.slice(-8);
 
-  // Hybrid RAG: retrieve top semantic chunks from active resume/documents in pgvector
-  const chunks = await retrieveRelevantChunks(params.message);
+  // Skip vector retrieval on simple greetings (faster + avoids noisy citations)
+  const greeting = isSimpleGreeting(params.message);
+  const chunks = greeting ? [] : await retrieveRelevantChunks(params.message);
   const contextBlock = formatContextBlock(chunks);
 
   const systemContent = contextBlock
@@ -187,7 +194,7 @@ export async function streamPortfolioAnswer(params: {
 
   return {
     content: fullContent,
-    sources: buildSources(params.message, chunks),
+    sources: greeting ? [] : buildSources(params.message, chunks),
     retrievedCount: chunks.length,
   };
 }
