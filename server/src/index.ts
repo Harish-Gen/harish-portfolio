@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { checkDbHealth } from './config/db.js';
 import { chatRouter } from './routes/chat.routes.js';
 
 const app = express();
@@ -15,13 +16,20 @@ app.use(
 );
 app.use(express.json({ limit: '64kb' }));
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  const dbStatus = !env.DATABASE_URL
+    ? 'not_configured'
+    : (await checkDbHealth())
+      ? 'connected'
+      : 'error';
   res.json({
     status: 'ok',
     service: 'harish-portfolio-api',
     provider: 'gemini',
     aiConfigured: Boolean(env.GEMINI_API_KEY),
     model: env.GEMINI_CHAT_MODEL,
+    embeddingModel: env.GEMINI_EMBEDDING_MODEL,
+    database: dbStatus,
   });
 });
 

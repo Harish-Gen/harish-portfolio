@@ -15,6 +15,38 @@ export const SUGGESTED_QUESTIONS = [
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const CHAT_ENDPOINT = `${API_BASE}/api/chat`;
+const VISITOR_KEY = 'harish_portfolio_visitor_id';
+const SESSION_KEY = 'harish_portfolio_session_id';
+
+export function getVisitorId() {
+  try {
+    let id = window.localStorage.getItem(VISITOR_KEY);
+    if (!id) {
+      id = (window.crypto?.randomUUID?.() || `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+      window.localStorage.setItem(VISITOR_KEY, id);
+    }
+    return id;
+  } catch {
+    return `v-${Date.now()}`;
+  }
+}
+
+export function getStoredSessionId() {
+  try {
+    return window.localStorage.getItem(SESSION_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredSessionId(sessionId) {
+  try {
+    if (sessionId) window.localStorage.setItem(SESSION_KEY, sessionId);
+    else window.localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignore storage issues
+  }
+}
 
 const MOCK_RESPONSES = [
   {
@@ -135,13 +167,21 @@ async function streamMockFallback({ message, onToken, signal }) {
  * Parses an SSE stream from POST /api/chat (events: token, done, error).
  */
 export async function streamChatReply({ message, history = [], onToken, signal }) {
+  const visitorId = getVisitorId();
+  const sessionId = getStoredSessionId();
   let response;
   try {
     response = await fetch(CHAT_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'x-visitor-id': visitorId,
+      },
       body: JSON.stringify({
         message,
+        sessionId,
+        visitorId,
         history: history
           .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.id !== 'welcome')
           .slice(-8)
@@ -196,6 +236,7 @@ export async function streamChatReply({ message, history = [], onToken, signal }
       } else if (eventName === 'done') {
         accumulated = typeof payload.content === 'string' ? payload.content : accumulated;
         finalSources = Array.isArray(payload.sources) ? payload.sources : [];
+        if (payload.sessionId) setStoredSessionId(payload.sessionId);
       } else if (eventName === 'error') {
         throw new Error(payload.error || 'AI response error');
       }

@@ -1,10 +1,20 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { chatRateLimiter } from '../middleware/rateLimit.js';
+import { chatRateLimiter, sessionRateLimiter } from '../middleware/rateLimit.js';
 import { streamPortfolioAnswer } from '../services/ai.service.js';
+import {
+  appendMessage,
+  deleteSession,
+  ensureSession,
+  getSessionById,
+  getSessionMessages,
+  listSessions,
+} from '../services/session.service.js';
 
 const chatBodySchema = z.object({
   message: z.string().trim().min(1, 'Message is required').max(1500, 'Message is too long'),
+  sessionId: z.string().uuid().optional().nullable(),
+  visitorId: z.string().trim().min(4).max(120).optional(),
   history: z
     .array(
       z.object({
@@ -17,6 +27,15 @@ const chatBodySchema = z.object({
     .default([]),
 });
 
+function getVisitorId(req: { headers: Record<string, unknown>; body?: { visitorId?: string } }): string {
+  const headerVal = req.headers['x-visitor-id'];
+  const raw = typeof headerVal === 'string' ? headerVal.trim() : req.body?.visitorId?.trim();
+  if (raw && raw.length >= 4 && raw.length <= 120) {
+    return raw;
+  }
+  return '';
+}
+
 export const chatRouter = Router();
 
 chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
@@ -25,6 +44,8 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
     res.status(400).json({ error: 'Invalid chat request', details: parsed.error.flatten() });
     return;
   }
+
+  const visitorId = getVisitorId(req);
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -42,6 +63,26 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
 
+  let activeSessionId: string | null = null;
+  if (visitorId) {
+    try {
+      activeSessionId = await ensureSession({
+        sessionId: parsed.data.sessionId,
+        visitorId,
+        firstMessage: parsed.data.message,
+      });
+      if (activeSessionId) {
+        await appendMessage({
+          sessionId: activeSessionId,
+          role: 'user',
+          content: parsed.data.message,
+        });
+      }
+    } catch (dbErr) {
+      console.warn('[POST /api/chat] Session persistence skipped:', dbErr instanceof Error ? dbErr.message : dbErr);
+    }
+  }
+
   try {
     const result = await streamPortfolioAnswer({
       message: parsed.data.message,
@@ -51,7 +92,26 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
         sendEvent('token', { delta });
       },
     });
-    sendEvent('done', { content: result.content, sources: result.sources });
+
+    if (activeSessionId && result.content) {
+      try {
+        await appendMessage({
+          sessionId: activeSessionId,
+          role: 'assistant',
+          content: result.content,
+          sources: result.sources,
+        });
+      } catch (dbErr) {
+        console.warn('[POST /api/chat] Assistant message save skipped:', dbErr instanceof Error ? dbErr.message : dbErr);
+      }
+    }
+
+    sendEvent('done', {
+      sessionId: activeSessionId,
+      content: result.content,
+      sources: result.sources,
+      retrievedCount: result.retrievedCount,
+    });
   } catch (err) {
     if (!abortController.signal.aborted) {
       console.error('[POST /api/chat] Error:', err);
@@ -74,4 +134,56 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
       res.end();
     }
   }
+});
+
+chatRouter.get('/chat/sessions', sessionRateLimiter, async (req, res) => {
+  const visitorId = getVisitorId(req);
+  if (!visitorId) {
+    res.status(400).json({ error: 'x-visitor-id header is required' });
+    return;
+  }
+  const sessions = await listSessions(visitorId);
+  res.json({ sessions });
+});
+
+chatRouter.get('/chat/sessions/:id', sessionRateLimiter, async (req, res) => {
+  const visitorId = getVisitorId(req);
+  if (!visitorId) {
+    res.status(400).json({ error: 'x-visitor-id header is required' });
+    return;
+  }
+  const session = await getSessionById(String(req.params.id), visitorId);
+  if (!session) {
+    res.status(404).json({ error: 'Session not found' });
+    return;
+  }
+  res.json({ session });
+});
+
+chatRouter.get('/chat/sessions/:id/messages', sessionRateLimiter, async (req, res) => {
+  const visitorId = getVisitorId(req);
+  if (!visitorId) {
+    res.status(400).json({ error: 'x-visitor-id header is required' });
+    return;
+  }
+  const messages = await getSessionMessages(String(req.params.id), visitorId);
+  if (!messages) {
+    res.status(404).json({ error: 'Session not found' });
+    return;
+  }
+  res.json({ messages });
+});
+
+chatRouter.delete('/chat/sessions/:id', sessionRateLimiter, async (req, res) => {
+  const visitorId = getVisitorId(req);
+  if (!visitorId) {
+    res.status(400).json({ error: 'x-visitor-id header is required' });
+    return;
+  }
+  const deleted = await deleteSession(String(req.params.id), visitorId);
+  if (!deleted) {
+    res.status(404).json({ error: 'Session not found' });
+    return;
+  }
+  res.json({ deleted: true });
 });

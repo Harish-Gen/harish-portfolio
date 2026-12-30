@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Trash2 } from 'lucide-react';
-import { SUGGESTED_QUESTIONS, streamChatReply } from '../../services/chatApi';
+import { SUGGESTED_QUESTIONS, setStoredSessionId, streamChatReply } from '../../services/chatApi';
 import ChatMessage from './ChatMessage';
 import SuggestedPrompts from './SuggestedPrompts';
 import './chatbot.css';
@@ -157,6 +157,7 @@ export default function ChatbotWidget({ hidden = false }) {
     setIsStreaming(false);
     setError('');
     setMessages([WELCOME_MESSAGE]);
+    setStoredSessionId(null);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
