@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
-import { FileText } from 'lucide-react';
 import TypingIndicator from './TypingIndicator';
 
 export default function ChatMessage({ message }) {
@@ -47,32 +46,6 @@ export default function ChatMessage({ message }) {
           </div>
         )}
       </div>
-
-      {!isUser && message.sources && message.sources.length > 0 && !message.streaming ? (
-        <div className="chat-sources" aria-label="Sources">
-          <span className="chat-sources-label">SOURCES:</span>
-          {message.sources.map((src, idx) =>
-            src.type === 'resume' ? (
-              <a
-                key={`${src.title}-${idx}`}
-                href="/harish-kumar-cv.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="chat-source-chip is-link"
-                title="Open Harish Kumar's Resume PDF"
-              >
-                <FileText size={10} aria-hidden="true" />
-                <span>{src.title}</span>
-              </a>
-            ) : (
-              <span key={`${src.title}-${idx}`} className="chat-source-chip">
-                <FileText size={10} aria-hidden="true" />
-                <span>{src.title}</span>
-              </span>
-            )
-          )}
-        </div>
-      ) : null}
     </motion.div>
   );
 }
