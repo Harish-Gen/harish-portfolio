@@ -6,6 +6,7 @@ import {
   appendMessage,
   deleteSession,
   ensureSession,
+  getRecentTurns,
   getSessionById,
   getSessionMessages,
   listSessions,
@@ -64,6 +65,7 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
   };
 
   let activeSessionId: string | null = null;
+  let verifiedHistory = parsed.data.history;
   if (visitorId) {
     try {
       activeSessionId = await ensureSession({
@@ -72,6 +74,11 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
         firstMessage: parsed.data.message,
       });
       if (activeSessionId) {
+        // Prefer server-stored history over client-supplied turns to prevent role spoofing
+        const dbTurns = await getRecentTurns(activeSessionId, visitorId, 8);
+        if (dbTurns.length > 0) {
+          verifiedHistory = dbTurns;
+        }
         await appendMessage({
           sessionId: activeSessionId,
           role: 'user',
@@ -86,7 +93,7 @@ chatRouter.post('/chat', chatRateLimiter, async (req, res) => {
   try {
     const result = await streamPortfolioAnswer({
       message: parsed.data.message,
-      history: parsed.data.history,
+      history: verifiedHistory,
       signal: abortController.signal,
       onToken: (delta) => {
         sendEvent('token', { delta });

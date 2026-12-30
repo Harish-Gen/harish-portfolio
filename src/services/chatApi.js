@@ -50,7 +50,13 @@ export function setStoredSessionId(sessionId) {
 
 const MOCK_RESPONSES = [
   {
-    match: /grc|rule|governance|risk|compliance/i,
+    match: /^(hi|hello|hey|hii+|yo|good (morning|afternoon|evening))[\s!?.]*$/i,
+    answer:
+      "Hi! I'm **Harish.AI**. Ask me anything about Harish Kumar's **skills**, **projects** (like the GRC platform), **experience**, or **resume**.",
+    sources: [{ title: 'Portfolio — Profile', type: 'portfolio' }],
+  },
+  {
+    match: /\b(grc|rule|governance|risk|compliance)\b/i,
     answer: [
       'The **GRC Application** is a configurable Governance, Risk, and Compliance platform featuring a dynamic rule engine for complex business logic, including **nested conditions**.',
       '',
@@ -61,7 +67,7 @@ const MOCK_RESPONSES = [
     sources: [{ title: 'Portfolio — GRC Application', type: 'portfolio' }],
   },
   {
-    match: /project|work|built|portfolio|j-?star|pim|green metrics|parking/i,
+    match: /\b(project|projects|work|built|portfolio|j-?star|pim|green metrics|parking)\b/i,
     answer: [
       'Here are the featured projects listed on this portfolio:',
       '',
@@ -74,7 +80,7 @@ const MOCK_RESPONSES = [
     sources: [{ title: 'Portfolio — Projects', type: 'portfolio' }],
   },
   {
-    match: /\.net|react|full.?stack|api|backend/i,
+    match: /\.net|\b(react|full.?stack|api|apis|backend)\b/i,
     answer: [
       'Harish actively builds full-stack systems combining **.NET backend APIs** with **React** frontends:',
       '',
@@ -90,7 +96,7 @@ const MOCK_RESPONSES = [
     ],
   },
   {
-    match: /technolog|skill|stack|python|ai|sagemaker|opencv|nlp/i,
+    match: /\b(technolog\w*|skill|skills|stack|python|ai|sagemaker|opencv|nlp)\b/i,
     answer: [
       'Harish specializes across three core areas:',
       '',
@@ -101,7 +107,7 @@ const MOCK_RESPONSES = [
     sources: [{ title: 'Portfolio — Skills', type: 'portfolio' }],
   },
   {
-    match: /role|hire|open|opportunit|contact|email|reach/i,
+    match: /\b(role|roles|hire|open|opportunit\w*|contact|email|reach)\b/i,
     answer: [
       'Harish is open to **backend developer roles** and **AI-driven product opportunities** focused on scalable APIs and intelligent systems.',
       '',
@@ -114,7 +120,7 @@ const MOCK_RESPONSES = [
     sources: [{ title: 'Portfolio — Contact', type: 'portfolio' }],
   },
   {
-    match: /background|about|experience|journey|career|history|who/i,
+    match: /\b(background|about|experience|journey|career|history|who)\b/i,
     answer: [
       'Harish Kumar is a **Software Engineer** specializing in scalable backend APIs and AI-powered systems.',
       '',

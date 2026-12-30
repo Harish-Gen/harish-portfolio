@@ -92,6 +92,35 @@ export async function getSessionMessages(sessionId: string, visitorId: string) {
   return rows;
 }
 
+/**
+ * Fetches the last N verified turns from the database for a visitor's session
+ * so clients cannot spoof fake assistant messages in request payloads.
+ */
+export async function getRecentTurns(
+  sessionId: string,
+  visitorId: string,
+  limit = 8
+): Promise<Array<{ role: 'user' | 'assistant'; content: string }>> {
+  const db = getPool();
+  if (!db || !isValidUuid(sessionId)) return [];
+  const session = await getSessionById(sessionId, visitorId);
+  if (!session) return [];
+
+  const { rows } = await db.query<{ role: 'user' | 'assistant'; content: string }>(
+    `SELECT role, content
+     FROM (
+       SELECT role, content, created_at
+       FROM chat_messages
+       WHERE session_id = $1 AND role IN ('user', 'assistant')
+       ORDER BY created_at DESC
+       LIMIT $2
+     ) recent
+     ORDER BY created_at ASC`,
+    [sessionId, limit]
+  );
+  return rows;
+}
+
 export async function deleteSession(sessionId: string, visitorId: string): Promise<boolean> {
   const db = getPool();
   if (!db || !isValidUuid(sessionId)) return false;

@@ -303,17 +303,12 @@ export default function PeekingBotButton({ isOpen, isStreaming = false, onToggle
                   <rect x="75" y="39.5" width="3" height="2" fill="#ffffff" />
                 </g>
               ) : isOpen ? (
-                <g
-                  className="bot-close-eyes"
-                  stroke="var(--red)"
-                  strokeWidth="2.8"
-                  strokeLinecap="square"
-                  filter="url(#bot-led-glow)"
-                >
-                  <line x1="48" y1="36" x2="56" y2="44" />
-                  <line x1="56" y1="36" x2="48" y2="44" />
-                  <line x1="72" y1="36" x2="80" y2="44" />
-                  <line x1="80" y1="36" x2="72" y2="44" />
+                <g className="bot-eyes-blink" filter="url(#bot-led-glow)">
+                  {/* Attentive circular LED dot eyes looking upward at the open chat */}
+                  <circle cx="52" cy="36" r="4.2" fill="var(--red)" />
+                  <circle cx="52" cy="34.6" r="1.4" fill="#ffffff" />
+                  <circle cx="76" cy="36" r="4.2" fill="var(--red)" />
+                  <circle cx="76" cy="34.6" r="1.4" fill="#ffffff" />
                 </g>
               ) : isHovered ? (
                 <g
